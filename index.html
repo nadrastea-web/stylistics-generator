@@ -1,1 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OMNI-STUDIO // 10-Axis Chronological Art Director & Overlay Calibrator</title>
+<style>
+  :root {
+    --bg: #080614;
+    --panel: #120e29;
+    --cyan: #00f5d4;
+    --pink: #ff2a85;
+    --gold: #fee440;
+    --violet: #9b5de5;
+    --text: #f4eeff;
+  }
 
+  * {
+    box-sizing: border-box;
+    font-family: 'Courier New', monospace;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(0, 245, 212, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 42, 133, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--text);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 1040px;
+    border: 2px solid var(--cyan);
+    background: var(--panel);
+    box-shadow: 6px 6px 0px var(--pink);
+  }
+
+  .top-nav {
+    background: linear-gradient(90deg, #1b1140, #2b124c);
+    border-bottom: 2px solid var(--cyan);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .top-nav h1 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    background: #0d0921;
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    padding: 6px 12px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.78rem;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .tab-btn:hover {
+    background: rgba(0, 245, 212, 0.18);
+  }
+
+  .tab-btn.active {
+    background: var(--cyan);
+    color: #080614;
+  }
+
+  .section {
+    padding: 16px;
+    display: none;
+  }
+
+  .section.active {
+    display: block;
+  }
+
+  /* 10-Axis Grid */
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-gold {
+    background: var(--gold);
+    color: #080614;
+    border: none;
+    padding: 9px 14px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 3px 3px 0px var(--pink);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+
+  .btn-gold:hover {
+    filter: brightness(1.06);
+  }
+
+  .btn-gold:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+
+  .btn-danger {
+    background: #1b0b24;
+    color: var(--pink);
+    border: 1px solid var(--pink);
+    padding: 8px 12px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.78rem;
+  }
+
+  .btn-danger:hover {
+    background: var(--pink);
+    color: #fff;
+  }
+
+  .axes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .axis-card {
+    background: #0b081c;
+    border: 1px solid rgba(155, 93, 229, 0.5);
+    padding: 9px;
+    transition: border-color 0.15s;
+  }
+
+  .axis-card.locked {
+    border-color: var(--gold);
+    background: #130e2b;
+  }
+
+  .axis-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--cyan);
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+
+  .lock-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--gold);
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .lock-label input {
+    accent-color: var(--gold);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  select, input[type="text"] {
+    width: 100%;
+    background: #171236;
+    color: #fff;
+    border: 1px solid var(--pink);
+    padding: 7px;
+    font-size: 0.76rem;
+    outline: none;
+  }
+
+  select:focus, input[type="text"]:focus {
+    border-color: var(--cyan);
+  }
+
+  .out-panel {
+    background: #060410;
+    border: 1px solid var(--pink);
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+
+  .out-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--gold);
+    margin-bottom: 6px;
+    font-weight: bold;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    resize: vertical;
+    outline: none;
+  }
+
+  /* Overlay Calibrator Stage */
+  .cal-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+
+  .cal-url-group {
+    display: flex;
+    flex: 1 1 320px;
+    gap: 6px;
+  }
+
+  #calStage {
+    position: relative;
+    width: 100%;
+    height: 460px;
+    background-color: #1c1438;
+    background-image:
+      radial-gradient(circle at 20% 25%, rgba(155, 93, 229, 0.25), transparent 45%),
+      radial-gradient(circle at 80% 75%, rgba(0, 245, 212, 0.16), transparent 45%);
+    background-size: cover;
+    background-position: center;
+    border: 2px dashed var(--gold);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .cal-item {
+    position: absolute;
+    cursor: grab;
+    user-select: none;
+    padding: 8px 12px;
+    border: 1.5px solid var(--cyan);
+    background: rgba(12, 8, 28, 0.84);
+    backdrop-filter: blur(4px);
+    color: #fff;
+    border-radius: 14px;
+    font-size: 0.8rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    min-width: 80px;
+    max-width: 340px;
+  }
+
+  .cal-item:active {
+    cursor: grabbing;
+    border-color: var(--gold);
+  }
+
+  .cal-item:focus-within {
+    outline: 2px solid var(--gold);
+    cursor: text;
+  }
+
+  .cal-bubble {
+    background: #fff;
+    color: #120e29;
+    border: 2px solid var(--pink);
+    font-weight: bold;
+    border-radius: 18px;
+  }
+
+  .cal-del {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--pink);
+    color: #fff;
+    border: 1px solid #fff;
+    font-size: 11px;
+    line-height: 15px;
+    text-align: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+    padding: 0;
+  }
+
+  .cal-item:hover .cal-del,
+  .cal-item:focus-within .cal-del {
+    opacity: 1;
+  }
+
+  /* Non-blocking Status Toast */
+  #toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #120e29;
+    color: var(--cyan);
+    border: 2px solid var(--cyan);
+    box-shadow: 4px 4px 0px var(--pink);
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="top-nav">
+    <h1>✦ AGENTIC OMNI-STUDIO // CHRONO-ART & OVERLAY CALIBRATOR</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('director', this)">1. 10-AXIS ART DIRECTOR</button>
+      <button class="tab-btn" onclick="switchTab('calibrator', this)">2. LIVE IMAGE OVERLAY CALIBRATOR</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: 10-AXIS CHRONOLOGICAL ART DIRECTOR -->
+  <div id="tab-director" class="section active">
+    <div class="toolbar">
+      <span style="font-size:0.78rem; color:#b8b0d8;">Combines 10 historical-to-future axes (10^10 unique variants)</span>
+      <button class="btn-gold" onclick="rollAxes()">🎲 ROLL UNLOCKED AXES</button>
+    </div>
+
+    <div class="axes-grid" id="axesGrid"></div>
+
+    <div class="out-panel">
+      <div class="out-head">
+        <span>MASTER AI IMAGE PROMPT (ZERO-GIBBERISH STUDIO ILLUSTRATION)</span>
+        <button class="tab-btn" id="btnCopyPrompt" onclick="copyEl('promptOut', this)">COPY PROMPT</button>
+      </div>
+      <textarea id="promptOut" rows="5" readonly></textarea>
+    </div>
+
+    <div class="out-panel" style="border-color: var(--cyan);">
+      <div class="out-head">
+        <span>LOGARITHMIC & HARMONIC CSS/JS ENGINE (MATCHED TO SELECTED AXES)</span>
+        <button class="tab-btn" id="btnCopyCode" onclick="copyEl('codeOut', this)">COPY CODE</button>
+      </div>
+      <textarea id="codeOut" rows="8" style="color:#00f5d4;" readonly></textarea>
+    </div>
+  </div>
+
+  <!-- TAB 2: LIVE IMAGE OVERLAY CALIBRATOR -->
+  <div id="tab-calibrator" class="section">
+    <div class="cal-controls">
+      <div class="cal-url-group">
+        <input type="text" id="bgUrlInput" placeholder="Paste your generated character UI image URL here (PNG/JPG/WebP)..." oninput="setStageBg()" onchange="setStageBg()">
+        <input type="file" id="bgFileInput" accept="image/*" style="display:none" onchange="handleLocalBg(event)">
+        <button class="tab-btn" style="white-space:nowrap;" onclick="document.getElementById('bgFileInput').click()">📁 UPLOAD IMAGE</button>
+      </div>
+      <button class="btn-gold" onclick="addOverlay('nav')">+ NAV PILL</button>
+      <button class="btn-gold" onclick="addOverlay('card')">+ VIEWPORT CARD</button>
+      <button class="btn-gold" onclick="addOverlay('bubble')">+ SPEECH BUBBLE</button>
+      <button class="btn-danger" onclick="clearStage()">CLEAR</button>
+    </div>
+
+    <div id="calStage"></div>
+
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <span style="font-size:0.76rem; color:var(--cyan);">Drag any element over your artwork's blank panels • Click text to edit</span>
+      <button class="btn-gold" onclick="exportCalibratedSite()">📋 EXPORT CALIBRATED WEBSITE HTML</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const axesData = [
+  {
+    id: 'era',
+    label: '01. CHRONOLOGICAL TIMELINE (BCE → 2099)',
+    opts: [
+      "3000 BCE Mesopotamian lapis-lazuli clay tablet & gold filigree relief",
+      "1250 CE Gothic illuminated manuscript with burnished 24k gold-leaf borders",
+      "1790s Edo-period Ukiyo-e woodblock print with Prussian blue waves",
+      "1895 Art Nouveau Alphonse Mucha stained-glass floral arch & organic curves",
+      "1930s Fleischer rubber-hose ink animation with pie-eyed vintage charm",
+      "1994 90s CLAMP shojo manga cel-shaded ink with halftone screentones",
+      "2001 Cartoon Network Genndy Tartakovsky bold geometric vector minimalism",
+      "2006 Frutiger Aero glossy aqua-glass, bokeh water drops & sky clouds",
+      "2026 Indie Neocities maximalist pixel-shrine & kawaii sticker collage",
+      "2099 Post-singularity quantum neural hologram & Dyson-swarm light ribbons"
+    ]
+  },
+  {
+    id: 'frame',
+    label: '02. ARCHITECTURAL CONTAINER',
+    opts: [
+      "an ornate celestial mirror browser framed by fluffy lavender clouds & gold stars",
+      "a translucent pastel handheld Tamagotchi / GameBoy shell with tactile buttons",
+      "a botanical glass terrarium dome rimmed with moss, strawberries & curved vines",
+      "an open brass astronomical astrolabe and clockwork pocket-watch chassis",
+      "a cascading stack of retro Windows 95 dialog boxes with scalloped lace edges",
+      "a carved Japanese bento-box and steaming ceramic matcha teacup window"
+    ]
+  },
+  {
+    id: 'character',
+    label: '03. MAIN CHARACTER HOST & POSE',
+    opts: [
+      "a sassy cosmic purple cloud-princess leaning lazily against the right sidebar",
+      "a clockwork porcelain doll with ribbon joints peeking over the top menu bar",
+      "a streetwear kitsune fox-spirit tangled in glowing neon headphone cords",
+      "a tiny alchemist witch in an oversized hat stirring a starlight cauldron",
+      "a sleepy capybara wearing brass aviator goggles perched on the bottom corner",
+      "a cyber-angel DJ floating beside miniature holographic turntables"
+    ]
+  },
+  {
+    id: 'props',
+    label: '04. KINETIC PROPS & CRITTERS',
+    opts: [
+      "orbiting Saturn rings, floating gold stars, and sparkling dust motes",
+      "wriggling tiny pixel earthworms, smiling ladybugs, and morning dewdrops",
+      "floating floppy disks, iridescent butterflies, and pixel heart cursors",
+      "drifting sakura cherry-blossom petals, origami cranes, and wind ribbons",
+      "glowing deep-sea jellyfish, rising air bubbles, and pearl shells",
+      "levitating tarot cards, wax-sealed letters, and antique brass keys"
+    ]
+  },
+  {
+    id: 'camera',
+    label: '05. CAMERA & PERSPECTIVE',
+    opts: [
+      "flat orthographic 2D UI elevation with crisp layered paper-cut depth",
+      "subtle 15-degree isometric tilt with floating parallax UI layers",
+      "fisheye Y2K wide-angle lens distortion around the outer character frame",
+      "theatrical diorama shadow-box perspective with soft rim lighting"
+    ]
+  },
+  {
+    id: 'palette',
+    label: '06. CHROMATIC & LIGHTING ENGINE',
+    opts: [
+      "iridescent opal, twilight lavender, and 24k gold leaf rim-lighting",
+      "strawberry-milk pastel pink, whipped cream, and mint-leaf accents",
+      "bioluminescent electric cyan and magenta against deep midnight indigo",
+      "sun-drenched matcha green, warm honey amber, and soft ivory",
+      "holographic Frutiger Aero aqua-blue, lime glass, and pure white clouds"
+    ]
+  },
+  {
+    id: 'math',
+    label: '07. LOGARITHMIC / PHYSICS AXIOM',
+    opts: [
+      "Logarithmic Spiral Orbit: r(t) = a * exp(b * t) | spiral",
+      "Damped Harmonic Breathing: y(t) = A * exp(-0.1t) * cos(3t) | harmonic",
+      "Golden Ratio (φ = 1.618) Card Proportions & Spring Bounce | spring",
+      "Logistic Growth Wave: f(t) = L / (1 + exp(-k(t - t0))) | logistic"
+    ]
+  },
+  {
+    id: 'scrollbar',
+    label: '08. CUSTOM SCROLLBAR ARCHITECTURE',
+    opts: [
+      "Star-shaped lavender-to-gold gradient thumb | #9d4edd | #fee440",
+      "Ladybug-and-vine organic pill thumb | #52b788 | #ff5ca8",
+      "Y2K beveled pixel-heart glossy thumb | #ff70a6 | #00f5d4",
+      "Whisked-matcha & bamboo rounded thumb | #606c38 | #dda15e"
+    ]
+  },
+  {
+    id: 'typography',
+    label: '09. TYPOGRAPHY & GLYPH PAIRING',
+    opts: [
+      "Pixel Bitmap Header ('Press Start 2P') + Clean Monospace Body",
+      "Rounded Bubble Display ('Fredoka') + Handwritten Journal Script",
+      "Ornate Editorial Serif ('Cinzel') + Crisp Geometric Sans",
+      "Retro Terminal OCR + Kawaii Symbol Dingbats (✦ ★ ♡ ♪)"
+    ]
+  },
+  {
+    id: 'monetization',
+    label: '10. HIGH-END SITE PURPOSE & HOOK',
+    opts: [
+      "Digital Sticker Pack & Custom Cursor Boutique",
+      "Interactive Indie Zine, Lore Wiki & Patreon Shrine",
+      "Synthwave / Lo-Fi Beat Tape & Sample Pack Storefront",
+      "Curated Aesthetic Notion / Web Template Studio"
+    ]
+  }
+];
+
+/* Build 10-Axis Grid Cards */
+const grid = document.getElementById('axesGrid');
+axesData.forEach(ax => {
+  const div = document.createElement('div');
+  div.className = 'axis-card';
+  div.id = `card_${ax.id}`;
+  div.innerHTML = `
+    <div class="axis-head">
+      <span>${ax.label}</span>
+      <label class="lock-label" title="Lock this axis when rolling">
+        <input type="checkbox" id="lock_${ax.id}" onchange="toggleCardLock('${ax.id}')"> LOCK
+      </label>
+    </div>
+    <select id="sel_${ax.id}" onchange="compileAll()">
+      ${ax.opts.map((o, i) => `<option value="${i}">${o}</option>`).join('')}
+    </select>
+  `;
+  grid.appendChild(div);
+});
+
+function toggleCardLock(id) {
+  const checked = document.getElementById(`lock_${id}`).checked;
+  document.getElementById(`card_${id}`).classList.toggle('locked', checked);
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+function copyTextFallback(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
+  } else {
+    legacyCopy(text);
+  }
+}
+
+function legacyCopy(text) {
+  const temp = document.createElement('textarea');
+  temp.value = text;
+  temp.style.position = 'fixed';
+  temp.style.left = '-9999px';
+  document.body.appendChild(temp);
+  temp.select();
+  try {
+    document.execCommand('copy');
+  } catch (err) {
+    console.warn('Copy failed:', err);
+  }
+  document.body.removeChild(temp);
+}
+
+function rollAxes() {
+  axesData.forEach(ax => {
+    const isLocked = document.getElementById(`lock_${ax.id}`).checked;
+    if (!isLocked) {
+      const s = document.getElementById(`sel_${ax.id}`);
+      s.value = Math.floor(Math.random() * ax.opts.length);
+    }
+  });
+  compileAll();
+}
+
+function compileAll() {
+  const get = id => {
+    const ax = axesData.find(a => a.id === id);
+    const idx = parseInt(document.getElementById(`sel_${id}`).value, 10) || 0;
+    return ax.opts[idx];
+  };
+
+  const era = get('era');
+  const frame = get('frame');
+  const char = get('character');
+  const props = get('props');
+  const cam = get('camera');
+  const pal = get('palette');
+  const mathParts = get('math').split('|');
+  const scrollParts = get('scrollbar').split('|');
+  const typo = get('typography');
+  const purpose = get('monetization');
+
+  document.getElementById('promptOut').value =
+    `${era}, ${cam}, depicting a whimsical desktop website UI framed inside ${frame}, inhabited by ${char} next to a completely blank white speech bubble, surrounded by ${props}, rendered in a palette of ${pal}. Styled to pair with ${typo} for a ${purpose}. STRICT COMPOSITION RULE: The large central content viewport and left vertical navigation sidebar must be solid, flat, empty pastel surfaces with ZERO text, ZERO letters, ZERO icons, and ZERO gibberish so real HTML buttons and cards can be layered cleanly on top. Studio masterpiece key visual, 16:9.`;
+
+  const c1 = scrollParts[1].trim();
+  const c2 = scrollParts[2].trim();
+  const mathMode = mathParts[1].trim();
+
+  let kinematicsBody = '';
+  if (mathMode === 'spiral') {
+    kinematicsBody = `  const r = 4 * Math.log(1 + (t % 6));
+  el.style.transform = \`translate(\${(Math.cos(t) * r).toFixed(2)}px, \${(Math.sin(t) * r).toFixed(2)}px)\`;`;
+  } else if (mathMode === 'logistic') {
+    kinematicsBody = `  const scale = 0.95 + 0.1 / (1 + Math.exp(-2 * Math.sin(t)));
+  el.style.transform = \`scale(\${scale.toFixed(4)})\`;`;
+  } else if (mathMode === 'spring') {
+    kinematicsBody = `  const phi = 1.6180339;
+  const bounce = Math.abs(Math.sin(t * phi)) * -10;
+  el.style.transform = \`translateY(\${bounce.toFixed(2)}px) scale(1.02)\`;`;
+  } else {
+    kinematicsBody = `  const dy = Math.exp(-0.08 * (t % 12)) * Math.cos(t * 3) * 9;
+  el.style.transform = \`translateY(\${dy.toFixed(2)}px)\`;`;
+  }
+
+  document.getElementById('codeOut').value =
+`/* ${scrollParts[0].trim()} & ${mathParts[0].trim()} */
+::-webkit-scrollbar { width: 14px; }
+::-webkit-scrollbar-track { background: #080614; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, ${c1}, ${c2});
+  border-radius: 99px;
+  border: 2px solid #fff;
+}
+
+/* Logarithmic / Harmonic Mascot Kinematics */
+let t = 0;
+function animateHost(el) {
+  t += 0.04;
+${kinematicsBody}
+  requestAnimationFrame(() => animateHost(el));
+}`;
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.top-nav .tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  btn.classList.add('active');
+}
+
+function copyEl(id, btn) {
+  const el = document.getElementById(id);
+  copyTextFallback(el.value);
+  if (btn) {
+    const orig = btn.textContent;
+    btn.textContent = '✓ COPIED!';
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+  }
+  showToast('Copied to clipboard!');
+}
+
+/* Calibrator Logic */
+const calStage = document.getElementById('calStage');
+
+function setStageBg() {
+  const url = document.getElementById('bgUrlInput').value.trim();
+  if (url) {
+    calStage.style.backgroundImage = `url('${url.replace(/'/g, "\\'")}')`;
+  } else {
+    calStage.style.backgroundImage = '';
+  }
+}
+
+function handleLocalBg(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    document.getElementById('bgUrlInput').value = dataUrl;
+    calStage.style.backgroundImage = `url('${dataUrl}')`;
+    showToast(`Loaded "${file.name}" onto calibrator stage!`);
+  };
+  reader.readAsDataURL(file);
+}
+
+function makeDrag(el) {
+  let ox = 0, oy = 0, down = false;
+
+  el.addEventListener('pointerdown', e => {
+    if (e.target.classList.contains('cal-del')) return;
+    down = true;
+    ox = e.clientX - el.offsetLeft;
+    oy = e.clientY - el.offsetTop;
+    el.setPointerCapture(e.pointerId);
+  });
+
+  el.addEventListener('pointermove', e => {
+    if (!down) return;
+    const maxX = Math.max(0, calStage.clientWidth - el.offsetWidth);
+    const maxY = Math.max(0, calStage.clientHeight - el.offsetHeight);
+    const nx = Math.min(maxX, Math.max(0, e.clientX - ox));
+    const ny = Math.min(maxY, Math.max(0, e.clientY - oy));
+    el.style.left = nx + 'px';
+    el.style.top = ny + 'px';
+  });
+
+  el.addEventListener('pointerup', e => {
+    if (down) {
+      down = false;
+      try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+  });
+}
+
+function addOverlay(type) {
+  const el = document.createElement('div');
+  el.className = 'cal-item' + (type === 'bubble' ? ' cal-bubble' : '');
+  el.contentEditable = true;
+  el.spellcheck = false;
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'cal-del';
+  delBtn.type = 'button';
+  delBtn.textContent = '×';
+  delBtn.title = 'Remove element';
+  delBtn.contentEditable = false;
+  delBtn.onclick = e => {
+    e.stopPropagation();
+    el.remove();
+  };
+
+  if (type === 'nav') {
+    el.style.left = '28px';
+    el.style.top = '34px';
+    el.textContent = '✦ HOME / LINKS';
+  } else if (type === 'card') {
+    el.style.left = '240px';
+    el.style.top = '140px';
+    el.style.width = '220px';
+    el.innerHTML = '<strong>VIEWPORT CARD</strong><br>Type your blog or shop text here!';
+  } else if (type === 'bubble') {
+    el.style.left = '490px';
+    el.style.top = '48px';
+    el.textContent = '"Oh my glob, welcome to my site!"';
+  }
+
+  el.appendChild(delBtn);
+  calStage.appendChild(el);
+  makeDrag(el);
+}
+
+function clearStage() {
+  calStage.innerHTML = '';
+  showToast('Calibrator stage cleared.');
+}
+
+function exportCalibratedSite() {
+  const bg = calStage.style.backgroundImage || 'none';
+  const clone = calStage.cloneNode(true);
+  clone.querySelectorAll('.cal-del').forEach(btn => btn.remove());
+  clone.querySelectorAll('[contenteditable]').forEach(node => node.removeAttribute('contenteditable'));
+
+  const exportedHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Character Portal</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Courier New', monospace; }
+  body {
+    margin: 0;
+    background: #080614;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 1008px;
+    height: 460px;
+    background-color: #1c1438;
+    background-image: ${bg};
+    background-size: cover;
+    background-position: center;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 2px solid #00f5d4;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+  }
+  .cal-item {
+    position: absolute;
+    padding: 8px 12px;
+    border: 1.5px solid #00f5d4;
+    background: rgba(12, 8, 28, 0.84);
+    backdrop-filter: blur(4px);
+    color: #fff;
+    border-radius: 14px;
+    font-size: 0.82rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  .cal-bubble {
+    background: #fff;
+    color: #120e29;
+    border: 2px solid #ff2a85;
+    font-weight: bold;
+    border-radius: 18px;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">${clone.innerHTML}</div>
+</body>
+</html>`;
+
+  copyTextFallback(exportedHtml);
+  showToast('📋 Calibrated website HTML copied to clipboard!');
+}
+
+// Initialize defaults on load
+window.addEventListener('DOMContentLoaded', () => {
+  rollAxes();
+  addOverlay('nav');
+  addOverlay('card');
+  addOverlay('bubble');
+});
+</script>
+</body>
+</html>
